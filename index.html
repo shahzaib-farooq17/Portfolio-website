@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shahzaib Farooq — Cybersecurity & App Development</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #08070C;
+    --bg-alt: #0F0D16;
+    --surface: #15121F;
+    --surface-2: #1B1729;
+    --line: rgba(139,92,246,0.18);
+    --purple: #8B5CF6;
+    --purple-deep: #5B21B6;
+    --purple-glow: #B79CFB;
+    --white: #F5F3FF;
+    --muted: #9C97AE;
+    --muted-dim: #6E6A7E;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+
+  body{
+    background:var(--bg);
+    color:var(--white);
+    font-family:var(--sans);
+    overflow-x:hidden;
+  }
+
+  /* ---------- background grid + scanning beam ---------- */
+  .bg-grid{
+    position:fixed;
+    inset:0;
+    z-index:0;
+    background-image:
+      linear-gradient(rgba(139,92,246,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(139,92,246,0.06) 1px, transparent 1px);
+    background-size: 42px 42px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 20%, black 40%, transparent 90%);
+    pointer-events:none;
+  }
+  .bg-glow{
+    position:fixed;
+    top:-10%; left:50%;
+    width:900px; height:900px;
+    transform:translateX(-50%);
+    background: radial-gradient(circle, rgba(139,92,246,0.16), transparent 65%);
+    z-index:0;
+    pointer-events:none;
+  }
+  .scan-beam{
+    position:fixed;
+    left:0; right:0;
+    height:2px;
+    background:linear-gradient(90deg, transparent, rgba(183,156,251,0.7), transparent);
+    box-shadow:0 0 18px rgba(139,92,246,0.6);
+    z-index:1;
+    pointer-events:none;
+    animation: beam-move 7s linear infinite;
+    opacity:0.6;
+  }
+  @keyframes beam-move{
+    0%{ top:-2%; }
+    100%{ top:102%; }
+  }
+
+  section, header, footer{ position:relative; z-index:2; }
+
+  /* ---------- nav ---------- */
+  nav{
+    position:fixed;
+    top:0; left:0; right:0;
+    z-index:50;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:18px 6vw;
+    background:rgba(8,7,12,0.65);
+    backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .logo{
+    font-family:var(--mono);
+    font-weight:700;
+    font-size:18px;
+    color:var(--white);
+    letter-spacing:0.02em;
+  }
+  .logo span{ color:var(--purple); }
+  .nav-links{
+    display:flex;
+    gap:32px;
+    list-style:none;
+  }
+  .nav-links a{
+    color:var(--muted);
+    text-decoration:none;
+    font-size:13px;
+    font-family:var(--mono);
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    position:relative;
+    padding-bottom:4px;
+    transition:color 0.2s ease;
+  }
+  .nav-links a::after{
+    content:"";
+    position:absolute;
+    left:0; bottom:0;
+    width:0%; height:1px;
+    background:var(--purple);
+    transition:width 0.25s ease;
+  }
+  .nav-links a:hover{ color:var(--white); }
+  .nav-links a:hover::after{ width:100%; }
+  .nav-toggle{ display:none; }
+
+  /* ---------- hero / terminal ---------- */
+  .hero{
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:140px 6vw 80px;
+    text-align:center;
+  }
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:12px;
+    letter-spacing:0.2em;
+    text-transform:uppercase;
+    color:var(--purple-glow);
+    margin-bottom:18px;
+    opacity:0;
+    animation: fade-up 0.6s ease forwards 0.1s;
+  }
+  .terminal{
+    width:min(680px, 90vw);
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:12px;
+    box-shadow:0 20px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(139,92,246,0.05);
+    text-align:left;
+    overflow:hidden;
+    opacity:0;
+    animation: fade-up 0.7s ease forwards 0.3s;
+  }
+  .terminal-bar{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:10px 14px;
+    background:var(--surface-2);
+    border-bottom:1px solid var(--line);
+  }
+  .dot{ width:10px; height:10px; border-radius:50%; }
+  .dot.r{ background:#ff5f56; }
+  .dot.y{ background:#ffbd2e; }
+  .dot.g{ background:#27c93f; }
+  .terminal-title{
+    margin-left:10px;
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--muted-dim);
+  }
+  .terminal-body{
+    padding:22px 24px 26px;
+    font-family:var(--mono);
+    font-size:14px;
+    line-height:1.9;
+    min-height:190px;
+  }
+  .term-line{ color:var(--muted); }
+  .term-line .prompt{ color:var(--purple-glow); }
+  .term-out{ color:var(--white); font-weight:500; }
+  .cursor{
+    display:inline-block;
+    width:8px; height:16px;
+    background:var(--purple);
+    vertical-align:middle;
+    animation: blink 1s step-end infinite;
+  }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  .hero-title{
+    margin-top:34px;
+    font-size:clamp(32px, 5.5vw, 58px);
+    font-weight:800;
+    line-height:1.05;
+    letter-spacing:-0.01em;
+    opacity:0;
+    animation: fade-up 0.7s ease forwards 0.6s;
+  }
+  .hero-title .accent{ color:var(--purple-glow); }
+  .hero-sub{
+    margin-top:16px;
+    color:var(--muted);
+    font-size:16px;
+    max-width:560px;
+    opacity:0;
+    animation: fade-up 0.7s ease forwards 0.75s;
+  }
+  .hero-actions{
+    margin-top:34px;
+    display:flex;
+    gap:16px;
+    flex-wrap:wrap;
+    justify-content:center;
+    opacity:0;
+    animation: fade-up 0.7s ease forwards 0.9s;
+  }
+  .btn{
+    font-family:var(--mono);
+    font-size:13px;
+    letter-spacing:0.03em;
+    padding:13px 26px;
+    border-radius:8px;
+    text-decoration:none;
+    cursor:pointer;
+    border:1px solid var(--line);
+    transition:transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+  }
+  .btn-fill{
+    background:linear-gradient(135deg, var(--purple), var(--purple-deep));
+    color:var(--white);
+    border:none;
+    box-shadow:0 8px 24px rgba(139,92,246,0.35);
+  }
+  .btn-fill:hover{ transform:translateY(-2px); box-shadow:0 12px 30px rgba(139,92,246,0.5); }
+  .btn-ghost{ color:var(--white); background:transparent; }
+  .btn-ghost:hover{ background:var(--surface); transform:translateY(-2px); }
+
+  @keyframes fade-up{
+    from{ opacity:0; transform:translateY(16px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+
+  /* ---------- reveal on scroll ---------- */
+  .reveal{
+    opacity:0;
+    transform:translateY(26px);
+    transition:opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.in{ opacity:1; transform:translateY(0); }
+
+  /* ---------- section shell ---------- */
+  .section{
+    padding:110px 6vw;
+    max-width:1100px;
+    margin:0 auto;
+  }
+  .section-tag{
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--purple-glow);
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .section-tag::before{
+    content:"";
+    width:26px; height:1px;
+    background:var(--purple);
+  }
+  .section-title{
+    font-size:clamp(26px, 3.4vw, 38px);
+    font-weight:800;
+    margin-top:10px;
+    margin-bottom:44px;
+  }
+
+  /* ---------- about ---------- */
+  .about-grid{
+    display:grid;
+    grid-template-columns:1.1fr 0.9fr;
+    gap:50px;
+    align-items:start;
+  }
+  .about-text p{
+    color:var(--muted);
+    font-size:15.5px;
+    line-height:1.85;
+  }
+  .about-facts{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+  }
+  .fact{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:16px 18px;
+  }
+  .fact-label{
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--muted-dim);
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+  }
+  .fact-value{
+    margin-top:6px;
+    font-size:14.5px;
+    font-weight:600;
+  }
+
+  /* ---------- experience timeline ---------- */
+  .timeline{
+    position:relative;
+    padding-left:32px;
+    border-left:1px solid var(--line);
+  }
+  .tl-item{
+    position:relative;
+    padding-bottom:46px;
+  }
+  .tl-item:last-child{ padding-bottom:0; }
+  .tl-node{
+    position:absolute;
+    left:-38px;
+    top:2px;
+    width:14px; height:14px;
+    border-radius:50%;
+    background:var(--bg);
+    border:2px solid var(--purple);
+    box-shadow:0 0 0 4px rgba(139,92,246,0.12);
+  }
+  .tl-role{ font-size:18px; font-weight:700; }
+  .tl-org{ color:var(--purple-glow); font-family:var(--mono); font-size:13px; margin-top:4px; }
+  .tl-date{ color:var(--muted-dim); font-family:var(--mono); font-size:12px; margin-top:4px; }
+  .tl-list{
+    margin-top:14px;
+    padding-left:18px;
+    color:var(--muted);
+    font-size:14.5px;
+    line-height:1.8;
+  }
+  .tl-list li{ margin-bottom:6px; }
+  .tl-list li::marker{ color:var(--purple); }
+
+  /* ---------- skills ---------- */
+  .skills-grid{
+    display:grid;
+    grid-template-columns:repeat(2, 1fr);
+    gap:20px;
+  }
+  .skill-card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:22px 24px;
+  }
+  .skill-card h4{
+    font-family:var(--mono);
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:var(--purple-glow);
+    margin-bottom:16px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .skill-card h4::after{
+    content:"scan_ok";
+    font-size:10px;
+    color:var(--muted-dim);
+    letter-spacing:0.05em;
+  }
+  .chip-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .chip{
+    font-family:var(--mono);
+    font-size:12.5px;
+    color:var(--white);
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    padding:6px 12px;
+    border-radius:20px;
+    transition:border-color 0.2s ease, transform 0.2s ease;
+  }
+  .chip:hover{ border-color:var(--purple); transform:translateY(-2px); }
+
+  /* ---------- projects ---------- */
+  .projects-grid{
+    display:grid;
+    grid-template-columns:repeat(2, 1fr);
+    gap:22px;
+  }
+  .project-card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:26px;
+    transition:transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    position:relative;
+    overflow:hidden;
+  }
+  .project-card::before{
+    content:"";
+    position:absolute;
+    top:0; left:0; right:0;
+    height:2px;
+    background:linear-gradient(90deg, var(--purple), transparent);
+    opacity:0;
+    transition:opacity 0.25s ease;
+  }
+  .project-card:hover{
+    transform:translateY(-6px);
+    border-color:rgba(139,92,246,0.5);
+    box-shadow:0 18px 40px rgba(90,50,200,0.18);
+  }
+  .project-card:hover::before{ opacity:1; }
+  .project-index{
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--muted-dim);
+  }
+  .project-name{
+    font-size:18px;
+    font-weight:700;
+    margin-top:10px;
+  }
+  .project-desc{
+    color:var(--muted);
+    font-size:14px;
+    line-height:1.7;
+    margin-top:10px;
+  }
+  .tag-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-top:16px;
+  }
+  .tag{
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--purple-glow);
+    background:rgba(139,92,246,0.08);
+    border:1px solid var(--line);
+    padding:4px 10px;
+    border-radius:6px;
+  }
+
+  /* ---------- education + certs ---------- */
+  .twocol{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:60px;
+  }
+  .edu-item{
+    border-left:1px solid var(--line);
+    padding-left:18px;
+    margin-bottom:26px;
+  }
+  .edu-item:last-child{ margin-bottom:0; }
+  .edu-degree{ font-weight:700; font-size:15.5px; }
+  .edu-school{ color:var(--purple-glow); font-family:var(--mono); font-size:12.5px; margin-top:4px; }
+  .edu-date{ color:var(--muted-dim); font-family:var(--mono); font-size:11.5px; margin-top:4px; }
+
+  .cert-table{ width:100%; border-collapse:collapse; }
+  .cert-table tr{ border-bottom:1px solid var(--line); }
+  .cert-table tr:last-child{ border-bottom:none; }
+  .cert-table td{ padding:14px 4px; font-size:13.5px; color:var(--muted); vertical-align:top; }
+  .cert-table td.cred{ color:var(--white); font-weight:600; }
+  .cert-table td.date{ text-align:right; font-family:var(--mono); font-size:12px; color:var(--muted-dim); white-space:nowrap; }
+
+  /* ---------- volunteer + languages ---------- */
+  .side-note{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:22px 24px;
+    margin-top:16px;
+  }
+  .lang-row{ display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;}
+
+  /* ---------- footer / contact ---------- */
+  footer{
+    padding:100px 6vw 60px;
+    text-align:center;
+    border-top:1px solid var(--line);
+    margin-top:60px;
+  }
+  footer .section-title{ margin-bottom:14px; }
+  footer p{ color:var(--muted); font-size:15px; max-width:480px; margin:0 auto 30px; }
+  .contact-links{
+    display:flex;
+    gap:16px;
+    justify-content:center;
+    flex-wrap:wrap;
+  }
+  .contact-links a{
+    font-family:var(--mono);
+    font-size:13px;
+    color:var(--white);
+    text-decoration:none;
+    border:1px solid var(--line);
+    padding:10px 18px;
+    border-radius:8px;
+    transition:border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+  }
+  .contact-links a:hover{ border-color:var(--purple); color:var(--purple-glow); transform:translateY(-2px); }
+  .footer-end{
+    margin-top:60px;
+    color:var(--muted-dim);
+    font-family:var(--mono);
+    font-size:11.5px;
+    letter-spacing:0.05em;
+  }
+
+  @media (max-width:860px){
+    .nav-links{ display:none; }
+    .about-grid, .twocol, .skills-grid, .projects-grid{ grid-template-columns:1fr; }
+    .section{ padding:80px 6vw; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-glow"></div>
+<div class="scan-beam"></div>
+
+<nav>
+  <div class="logo">SF<span>_</span></div>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#experience">Experience</a></li>
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#education">Education</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<header class="hero">
+  <div class="eyebrow">// Security-minded Developer</div>
+
+  <div class="terminal">
+    <div class="terminal-bar">
+      <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+      <span class="terminal-title">shahzaib@portfolio — zsh</span>
+    </div>
+    <div class="terminal-body" id="termBody"></div>
+  </div>
+
+  <h1 class="hero-title">Shahzaib <span class="accent">Farooq</span></h1>
+  <p class="hero-sub">Mobile App Development · Cybersecurity · Web Development — building secure, functional software and investigating the systems that break.</p>
+
+  <div class="hero-actions">
+    <a href="#projects" class="btn btn-fill">View Projects</a>
+    <a href="#contact" class="btn btn-ghost">Get in Touch</a>
+  </div>
+</header>
+
+<section class="section" id="about">
+  <div class="section-tag">01 · Profile</div>
+  <h2 class="section-title reveal">About Me</h2>
+  <div class="about-grid">
+    <div class="about-text reveal">
+      <p>I'm a BS Information Technology candidate at NUML, Rawalpindi, graduating in July 2026, with over 8 months of hands-on cybersecurity experience across two government agencies. My work has spanned an official internship at the National Cyber Crime Investigation Agency (NCCIA) and a private contract engagement with the Federal Investigation Agency (FIA), giving me real exposure to investigative workflows, digital evidence handling, and vulnerability assessment beyond the classroom.</p>
+      <p style="margin-top:16px;">Alongside security work, I build across mobile, web, and AI — from Android apps with real-time Firebase matching to deep-learning-based image analysis systems. I'm looking for a role where technical grounding in security and full-stack development can translate into measurable, real-world impact.</p>
+    </div>
+    <div class="about-facts reveal">
+      <div class="fact"><div class="fact-label">Location</div><div class="fact-value">Chakri Road, Rawalpindi</div></div>
+      <div class="fact"><div class="fact-label">Phone</div><div class="fact-value">+92-312-5574574</div></div>
+      <div class="fact"><div class="fact-label">Email</div><div class="fact-value">fshahzaib295@gmail.com</div></div>
+      <div class="fact"><div class="fact-label">Graduating</div><div class="fact-value">July 2026</div></div>
+      <div class="fact"><div class="fact-label">Focus</div><div class="fact-value">Cybersecurity + Dev</div></div>
+      <div class="fact"><div class="fact-label">Languages</div><div class="fact-value">Urdu, Punjabi, English</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="experience">
+  <div class="section-tag">02 · Field Work</div>
+  <h2 class="section-title reveal">Professional Experience</h2>
+  <div class="timeline reveal">
+    <div class="tl-item">
+      <span class="tl-node"></span>
+      <div class="tl-role">Cybersecurity Documentation &amp; Case Support</div>
+      <div class="tl-org">Federal Investigation Agency (FIA) — Private Job</div>
+      <div class="tl-date">Oct 2025 – Feb 2026</div>
+      <ul class="tl-list">
+        <li>Worked privately with FIA cybersecurity personnel to assist in preparing official documentation for active cybercrime cases.</li>
+        <li>Contributed to case file preparation, report writing, and structured data management for investigative records.</li>
+        <li>Gained direct exposure to real investigation workflows, internal procedures, and digital evidence handling practices.</li>
+        <li>Supported the team in organizing and cross-referencing technical evidence across multiple cases.</li>
+      </ul>
+    </div>
+    <div class="tl-item">
+      <span class="tl-node"></span>
+      <div class="tl-role">Cybersecurity Intern</div>
+      <div class="tl-org">National Cyber Crime Investigation Agency (NCCIA) — Official Internship</div>
+      <div class="tl-date">Jul 2024 – Sep 2024</div>
+      <ul class="tl-list">
+        <li>Conducted VAPT assessments by executing network perimeter security scanning and mapping using tools like Nmap to identify active hosts and open ports.</li>
+        <li>Investigated and analyzed critical web application threats, including SQL injection and malware components, to mitigate data breach risks.</li>
+        <li>Discovered security flaws, system vulnerabilities, and analyzed potential attack vectors across target systems.</li>
+        <li>Assisted in evaluating network infrastructure and identifying misconfigurations to strengthen overall system security.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="skills">
+  <div class="section-tag">03 · Toolkit</div>
+  <h2 class="section-title reveal">Technical Skills</h2>
+  <div class="skills-grid">
+    <div class="skill-card reveal">
+      <h4>Languages</h4>
+      <div class="chip-row">
+        <span class="chip">C++</span><span class="chip">Python</span><span class="chip">PHP</span>
+        <span class="chip">HTML</span><span class="chip">CSS</span><span class="chip">Java / XML</span>
+      </div>
+    </div>
+    <div class="skill-card reveal">
+      <h4>Databases</h4>
+      <div class="chip-row">
+        <span class="chip">MySQL</span><span class="chip">Firebase</span>
+      </div>
+    </div>
+    <div class="skill-card reveal">
+      <h4>Tools</h4>
+      <div class="chip-row">
+        <span class="chip">Android Studio</span><span class="chip">VS Code</span>
+        <span class="chip">Figma</span><span class="chip">Ubuntu</span><span class="chip">Git</span>
+      </div>
+    </div>
+    <div class="skill-card reveal">
+      <h4>Cybersecurity</h4>
+      <div class="chip-row">
+        <span class="chip">Network Security</span><span class="chip">Vulnerability Assessment</span>
+        <span class="chip">Social Engineering Awareness</span>
+      </div>
+    </div>
+    <div class="skill-card reveal" style="grid-column: span 2;">
+      <h4>Soft Skills</h4>
+      <div class="chip-row">
+        <span class="chip">Critical Thinking</span><span class="chip">Problem-Solving</span>
+        <span class="chip">Team Collaboration</span><span class="chip">Communication</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="projects">
+  <div class="section-tag">04 · Portfolio</div>
+  <h2 class="section-title reveal">Academic Projects</h2>
+  <div class="projects-grid">
+    <div class="project-card reveal">
+      <div class="project-index">/ 01</div>
+      <div class="project-name">AI-Based Acne Detection System</div>
+      <div class="project-desc">Final Year Project — AI-powered facial image analysis system for acne detection and personalized skincare guidance using deep learning.</div>
+      <div class="tag-row"><span class="tag">Python</span><span class="tag">ResNet-18</span></div>
+    </div>
+    <div class="project-card reveal">
+      <div class="project-index">/ 02</div>
+      <div class="project-name">E-Commerce Website</div>
+      <div class="project-desc">Full-stack online store with product listings, user authentication, cart management, and an admin panel.</div>
+      <div class="tag-row"><span class="tag">HTML</span><span class="tag">CSS</span><span class="tag">JavaScript</span><span class="tag">PHP</span><span class="tag">MySQL</span></div>
+    </div>
+    <div class="project-card reveal">
+      <div class="project-index">/ 03</div>
+      <div class="project-name">Blood Donation App</div>
+      <div class="project-desc">Android app connecting blood donors and recipients in real time using location-based matching and Firebase.</div>
+      <div class="tag-row"><span class="tag">Java</span><span class="tag">XML</span><span class="tag">Firebase</span></div>
+    </div>
+    <div class="project-card reveal">
+      <div class="project-index">/ 04</div>
+      <div class="project-name">AI License Plate Recognition System</div>
+      <div class="project-desc">Automated car parking system using computer vision to detect and log vehicle license plates.</div>
+      <div class="tag-row"><span class="tag">Python</span><span class="tag">OpenCV</span></div>
+    </div>
+    <div class="project-card reveal" style="grid-column: span 2;">
+      <div class="project-index">/ 05</div>
+      <div class="project-name">Bank Management System</div>
+      <div class="project-desc">Desktop banking application with account creation, deposits, withdrawals, and full transaction history.</div>
+      <div class="tag-row"><span class="tag">Java</span><span class="tag">SQL Developer</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="education">
+  <div class="section-tag">05 · Background</div>
+  <h2 class="section-title reveal">Education &amp; Certifications</h2>
+  <div class="twocol">
+    <div class="reveal">
+      <div class="edu-item">
+        <div class="edu-degree">BS Information Technology</div>
+        <div class="edu-school">National University of Modern Languages (NUML), Rawalpindi</div>
+        <div class="edu-date">Sep 2022 – Jul 2026</div>
+      </div>
+      <div class="edu-item">
+        <div class="edu-degree">Intermediate in Computer Science (ICS)</div>
+        <div class="edu-school">Aspire Group of Colleges, Rawalpindi</div>
+        <div class="edu-date">Completed Sep 2021</div>
+      </div>
+      <div class="edu-item">
+        <div class="edu-degree">Matriculation (Science)</div>
+        <div class="edu-school">Quaid Science Academy, Rawalpindi</div>
+        <div class="edu-date">Completed Jul 2019</div>
+      </div>
+    </div>
+
+    <div class="reveal">
+      <table class="cert-table">
+        <tr><td class="cred">UI/UX Design in Figma Workshop</td><td class="date">May 2025</td></tr>
+        <tr><td class="cred">MEAN Stack Development Workshop</td><td class="date">Feb 2025</td></tr>
+        <tr><td class="cred">Web Design Fundamentals (3 months) — AGT Institute</td><td class="date">Jul 2022</td></tr>
+        <tr><td class="cred">Basics of Security Management — Alison</td><td class="date">Jun 2022</td></tr>
+      </table>
+
+      <div class="side-note">
+        <div class="fact-label">Volunteer Activity</div>
+        <div class="fact-value" style="margin-top:8px;">Orphanage Drive Volunteer — Goodwill Orphanage, Rawalpindi (March 2025)</div>
+        <p style="color:var(--muted); font-size:13.5px; margin-top:10px; line-height:1.7;">Organized and participated in Ration and Eid gift distribution for orphaned children, and assisted in event coordination to ensure a smooth experience for all participants.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer id="contact">
+  <div class="section-tag" style="justify-content:center;">06 · Reach Out</div>
+  <h2 class="section-title reveal">Let's Work Together</h2>
+  <p class="reveal">Open to roles in cybersecurity, VAPT, or full-stack development where hands-on investigative experience and real project delivery matter.</p>
+  <div class="contact-links reveal">
+    <a href="mailto:fshahzaib295@gmail.com">✉ fshahzaib295@gmail.com</a>
+    <a href="tel:+923125574574">☎ +92-312-5574574</a>
+    <a href="https://www.linkedin.com/in/shahzaib-farooq" target="_blank" rel="noopener">in/ shahzaib-farooq</a>
+  </div>
+  <div class="footer-end">© 2026 Shahzaib Farooq — Built with HTML, CSS &amp; JavaScript</div>
+</footer>
+
+<script>
+  // Terminal typing sequence
+  const termBody = document.getElementById('termBody');
+  const lines = [
+    { type: 'in', text: 'whoami' },
+    { type: 'out', text: 'Shahzaib Farooq' },
+    { type: 'in', text: 'cat role.txt' },
+    { type: 'out', text: 'Mobile App Dev · Cybersecurity · Web Dev' },
+    { type: 'in', text: './scan_experience.sh --status' },
+    { type: 'out', text: '8+ months field experience → NCCIA + FIA' },
+    { type: 'in', text: 'echo $STATUS' },
+    { type: 'out', text: 'ACCESS GRANTED', accent: true }
+  ];
+
+  function typeLine(container, text, speed, cb){
+    let i = 0;
+    const span = document.createElement('span');
+    container.appendChild(span);
+    const interval = setInterval(()=>{
+      span.textContent += text[i];
+      i++;
+      if (i >= text.length){
+        clearInterval(interval);
+        if (cb) cb();
+      }
+    }, speed);
+  }
+
+  function runTerminal(){
+    let idx = 0;
+    const cursor = document.createElement('span');
+    cursor.className = 'cursor';
+
+    function next(){
+      if (idx >= lines.length){
+        termBody.appendChild(cursor);
+        return;
+      }
+      const line = lines[idx];
+      const row = document.createElement('div');
+      row.className = 'term-line';
+
+      if (line.type === 'in'){
+        const prompt = document.createElement('span');
+        prompt.className = 'prompt';
+        prompt.textContent = '$ ';
+        row.appendChild(prompt);
+        termBody.appendChild(row);
+        typeLine(row, line.text, 32, ()=>{
+          idx++;
+          setTimeout(next, 180);
+        });
+      } else {
+        const out = document.createElement('span');
+        out.className = 'term-out';
+        if (line.accent) out.style.color = 'var(--purple-glow)';
+        row.appendChild(document.createTextNode('> '));
+        row.appendChild(out);
+        termBody.appendChild(row);
+        typeLine(out, line.text, 18, ()=>{
+          idx++;
+          setTimeout(next, 260);
+        });
+      }
+    }
+    next();
+  }
+  runTerminal();
+
+  // Scroll reveal
+  const revealEls = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{
+      if (entry.isIntersecting){
+        entry.target.classList.add('in');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.15 });
+  revealEls.forEach(el=> observer.observe(el));
+</script>
+
+</body>
+</html>
